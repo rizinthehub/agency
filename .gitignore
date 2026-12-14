@@ -1,0 +1,32 @@
+﻿# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Environment & secrets - NEVER commit
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Next.js / build output
+.next/
+out/
+build/
+dist/
+resource-server/dist/
+agent-worker/dist/
+
+# Logs
+npm-debug.log*
+*.log
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local ThunderID runtime data (keys, certs, databases)
+thunderid-data/
