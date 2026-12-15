@@ -1,0 +1,24 @@
+﻿{
+  "name": "agency",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AGENCY - HR for Autonomous Agents. Hire, scope, and fire AI agents as real ThunderID identities.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@thunderid/nextjs": "^1.33.0",
+    "next": "16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.0"
+  }
+}

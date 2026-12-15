@@ -1,0 +1,13 @@
+﻿import { thunderIDProxy, createRouteMatcher } from "@thunderid/nextjs/server";
+
+const isProtectedRoute = createRouteMatcher(["/agency(.*)"]);
+
+export default thunderIDProxy(async (thunderid, request) => {
+  if (isProtectedRoute(request)) {
+    return thunderid.protectRoute();
+  }
+});
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+};
