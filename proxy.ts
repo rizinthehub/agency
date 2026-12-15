@@ -1,4 +1,4 @@
-﻿import { thunderIDProxy, createRouteMatcher } from "@thunderid/nextjs/server";
+import { thunderIDProxy, createRouteMatcher } from "@thunderid/nextjs/server";
 
 const isProtectedRoute = createRouteMatcher(["/agency(.*)"]);
 

@@ -1,5 +1,4 @@
-﻿/** @type {import('next').NextConfig} */
-const nextConfig = {
-  serverActions: { bodySizeLimit: "2mb" },
-};
+/** @type {import('next').NextConfig} */
+const nextConfig = {};
+
 export default nextConfig;
