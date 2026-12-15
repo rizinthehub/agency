@@ -1,9 +1,58 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { SignedIn, SignedOut } from "@thunderid/nextjs";
 import { useRouter } from "next/navigation";
+
+/* Inline vector animation — agent identity mesh (no raster image, no fake divs). */
+function AgentMesh() {
+  const nodes = [
+    { x: 70, y: 80, active: false, d: "0s" },
+    { x: 205, y: 48, active: false, d: "0.4s" },
+    { x: 340, y: 92, active: true, d: "0.8s" },
+    { x: 140, y: 185, active: false, d: "0.2s" },
+    { x: 300, y: 205, active: false, d: "0.6s" },
+    { x: 425, y: 165, active: false, d: "1s" },
+    { x: 235, y: 305, active: false, d: "0.3s" },
+    { x: 95, y: 285, active: false, d: "0.9s" },
+  ];
+  const edges = [
+    [0, 1], [1, 2], [0, 3], [1, 3], [2, 4], [3, 4],
+    [4, 5], [3, 6], [6, 7], [4, 6], [2, 5], [7, 3],
+  ];
+  return (
+    <svg
+      className="mesh"
+      viewBox="0 0 480 380"
+      role="img"
+      aria-label="Network of autonomous agent identities linked by ThunderID"
+    >
+      <g className="edges" fill="none">
+        {edges.map(([a, b], i) => (
+          <line
+            key={i}
+            x1={nodes[a].x}
+            y1={nodes[a].y}
+            x2={nodes[b].x}
+            y2={nodes[b].y}
+          />
+        ))}
+      </g>
+      <g className="nodes">
+        {nodes.map((n, i) => (
+          <circle
+            key={i}
+            className={n.active ? "node is-active" : "node"}
+            cx={n.x}
+            cy={n.y}
+            r={n.active ? 9 : 6}
+            style={{ animationDelay: n.d }}
+          />
+        ))}
+      </g>
+    </svg>
+  );
+}
 
 export default function Home() {
   const router = useRouter();
@@ -13,7 +62,7 @@ export default function Home() {
       <header className="nav">
         <div className="wrap nav-inner">
           <Link href="/" className="brand">
-            <span className="dot" aria-hidden /> AGENCY
+            AGENCY
           </Link>
           <nav className="nav-links">
             <Link href="#how" className="hide-sm">How it works</Link>
@@ -32,7 +81,7 @@ export default function Home() {
       </header>
 
       <main>
-        {/* HERO — split / asymmetric (not centered) */}
+        {/* HERO — split / asymmetric, vector animation as focal point */}
         <section className="hero">
           <div className="wrap hero-grid">
             <div className="hero-copy">
@@ -51,20 +100,13 @@ export default function Home() {
               </div>
             </div>
 
-            <figure className="hero-figure">
-              <Image
-                src="/hero.png"
-                alt="A network of distinct autonomous AI agent identity cards connected by thin threads in dark space"
-                fill
-                priority
-                sizes="(max-width: 880px) 100vw, 520px"
-              />
-              <figcaption>live agent mesh · ThunderID</figcaption>
+            <figure className="hero-figure" aria-hidden="true">
+              <AgentMesh />
             </figure>
           </div>
         </section>
 
-        {/* FEATURE STRIP — single eyebrow, tactile tiles */}
+        {/* FEATURE STRIP — distinct verbs, not three identical cards */}
         <section className="strip">
           <div className="wrap">
             <div className="strip-grid">
@@ -124,7 +166,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* CLOSING CTA — full-bleed accent band */}
+        {/* CLOSING CTA */}
         <section className="section" id="start">
           <div className="wrap">
             <div className="cta">
@@ -142,9 +184,7 @@ export default function Home() {
 
       <footer className="footer">
         <div className="wrap footer-inner">
-          <Link href="/" className="brand">
-            <span className="dot" aria-hidden /> AGENCY
-          </Link>
+          <span className="brand">AGENCY</span>
           <p>
             Built for the Agentic AI Community Day · Identity by ThunderID ·
             Agents are people too (legally distinct, emotionally complicated).
