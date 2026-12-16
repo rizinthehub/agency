@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useActionState } from "react";
 import Link from "next/link";
 import { useFormStatus } from "react-dom";
 import {
@@ -8,6 +9,7 @@ import {
   revokeRoleAction,
   addGroupAction,
   removeGroupAction,
+  regenerateSecretAction,
 } from "./actions";
 
 function FormButton({ children, pendingLabel }: { children: ReactNode; pendingLabel: string }) {
@@ -138,7 +140,44 @@ export function AgentAuthorityClient({
             <p className="muted grant-empty">No further groups to join.</p>
           )}
         </section>
+
+        <SecretSection agentId={agentId} />
       </div>
     </main>
+  );
+}
+
+function SecretSection({ agentId }: { agentId: string }) {
+  const [state, formAction, pending] = useActionState(
+    regenerateSecretAction,
+    null,
+  );
+
+  return (
+    <section className="auth-section">
+      <div className="section-head">
+        <h2>Client secret</h2>
+        <p className="muted">Rotate this agent&apos;s OAuth client secret. The new value is shown only once.</p>
+      </div>
+
+      <form action={formAction}>
+        <input type="hidden" name="agentId" value={agentId} />
+        <button className="btn btn-accent btn-sm" type="submit" disabled={pending}>
+          {pending ? "Regenerating…" : "Regenerate secret"}
+        </button>
+      </form>
+
+      {state?.error && <p className="secret-error">{state.error}</p>}
+
+      {state?.clientSecret && (
+        <div className="secret-box">
+          <p className="secret-warn">Copy this now — it will not be shown again.</p>
+          <label className="secret-label">Client ID</label>
+          <code className="secret-value">{state.clientId}</code>
+          <label className="secret-label">New client secret</label>
+          <code className="secret-value">{state.clientSecret}</code>
+        </div>
+      )}
+    </section>
   );
 }

@@ -6,6 +6,7 @@ import {
   revokeRole,
   addAgentToGroup,
   removeAgentFromGroup,
+  regenerateAgentSecretById,
 } from "@/lib/agency";
 
 function ids(formData: FormData) {
@@ -41,4 +42,20 @@ export async function removeGroupAction(formData: FormData) {
   if (!agentId || !groupId) return;
   await removeAgentFromGroup(agentId, groupId);
   revalidatePath(`/agency/${agentId}`);
+}
+
+export type SecretState = { clientSecret?: string; clientId?: string; error?: string };
+
+export async function regenerateSecretAction(
+  _prev: SecretState | null,
+  formData: FormData,
+): Promise<SecretState> {
+  const agentId = String(formData.get("agentId") ?? "").trim();
+  if (!agentId) return { error: "Missing agent id" };
+  try {
+    const { clientSecret, clientId } = await regenerateAgentSecretById(agentId);
+    return { clientSecret, clientId };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Failed to regenerate secret" };
+  }
 }

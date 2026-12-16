@@ -385,6 +385,19 @@ h1, h2, h3 {
 .grant-empty { font-size: 14px; margin: 0; }
 .agent-manage { display: inline-block; margin-top: 2px; color: var(--accent); font-size: 14px; font-weight: 600; }
 .agent-manage:hover { color: var(--accent-strong); }
+.secret-box { margin-top: 16px; }
+.secret-warn { color: var(--danger); font-size: 13px; margin: 14px 0 10px; }
+.secret-label {
+  display: block; font-size: 12px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
+}
+.secret-value {
+  display: block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px; color: var(--text); background: var(--surface-2);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  padding: 10px 12px; margin-bottom: 12px; word-break: break-all;
+}
+.secret-error { color: var(--danger); font-size: 13px; margin: 12px 0 0; }
 
 /* ---- responsive: no overflow at 280px ---- */
 @media (max-width: 880px) {

@@ -14,6 +14,7 @@ import {
   removeRoleAssignments,
   addGroupMembers,
   removeGroupMembers,
+  regenerateAgentSecret,
   type BasicAgent,
 } from "@thunderid/javascript";
 import { redirect } from "next/navigation";
@@ -145,4 +146,10 @@ export async function removeAgentFromGroup(agentId: string, groupId: string) {
     members: [{ id: agentId, type: "agent" as const }],
     headers,
   });
+}
+
+export async function regenerateAgentSecretById(agentId: string) {
+  const headers = await authHeaders();
+  const res = await regenerateAgentSecret({ baseUrl: BASE_URL, agentId, headers });
+  return { clientSecret: res.clientSecret, clientId: res.agent.clientId };
 }
