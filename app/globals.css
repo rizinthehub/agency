@@ -334,6 +334,7 @@ h1, h2, h3 {
 .agent-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .agent-meta h3 { font-size: 18px; }
 .agent-type { color: var(--muted); font-size: 13px; margin: 0; }
+.agent-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: auto; }
 .agent-status {
   font-family: var(--font-display); font-size: 11px; font-weight: 600;
   letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 9px;

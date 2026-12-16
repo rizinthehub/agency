@@ -3,6 +3,8 @@ import {
   getAgents,
   createAgent,
   deleteAgent,
+  suspendAgent,
+  unsuspendAgent,
   type BasicAgent,
 } from "@thunderid/javascript";
 import { redirect } from "next/navigation";
@@ -54,4 +56,14 @@ export async function hireAgent(name: string, description?: string) {
 export async function fireAgent(agentId: string) {
   const headers = await authHeaders();
   await deleteAgent({ baseUrl: BASE_URL, agentId, headers });
+}
+
+export async function suspendAgentById(agentId: string) {
+  const headers = await authHeaders();
+  await suspendAgent({ baseUrl: BASE_URL, agentId, headers });
+}
+
+export async function unsuspendAgentById(agentId: string) {
+  const headers = await authHeaders();
+  await unsuspendAgent({ baseUrl: BASE_URL, agentId, headers });
 }

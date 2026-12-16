@@ -1,14 +1,24 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { BasicAgent } from "@thunderid/javascript";
 import { useFormStatus } from "react-dom";
-import { hireAction, fireAction } from "./actions";
+import { hireAction, fireAction, suspendAction, unsuspendAction } from "./actions";
 
 function HireButton() {
   const { pending } = useFormStatus();
   return (
     <button className="btn btn-accent" type="submit" disabled={pending}>
       {pending ? "Hiring…" : "Hire agent"}
+    </button>
+  );
+}
+
+function FormButton({ children, pendingLabel }: { children: ReactNode; pendingLabel: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button className="btn btn-ghost" type="submit" disabled={pending}>
+      {pending ? pendingLabel : children}
     </button>
   );
 }
@@ -64,10 +74,23 @@ export function AgencyClient({ agents }: { agents: BasicAgent[] }) {
                     </span>
                   </div>
                   <p className="agent-type">{a.type}</p>
-                  <form action={fireAction}>
-                    <input type="hidden" name="id" value={a.id} />
-                    <button className="btn btn-ghost" type="submit">Fire</button>
-                  </form>
+                  <div className="agent-actions">
+                    {active ? (
+                      <form action={suspendAction}>
+                        <input type="hidden" name="id" value={a.id} />
+                        <FormButton pendingLabel="Suspending…">Suspend</FormButton>
+                      </form>
+                    ) : (
+                      <form action={unsuspendAction}>
+                        <input type="hidden" name="id" value={a.id} />
+                        <FormButton pendingLabel="Activating…">Activate</FormButton>
+                      </form>
+                    )}
+                    <form action={fireAction}>
+                      <input type="hidden" name="id" value={a.id} />
+                      <FormButton pendingLabel="Firing…">Fire</FormButton>
+                    </form>
+                  </div>
                 </li>
               );
             })}
