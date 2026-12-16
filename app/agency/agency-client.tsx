@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import type { BasicAgent } from "@thunderid/javascript";
 import { useFormStatus } from "react-dom";
 import { hireAction, fireAction, suspendAction, unsuspendAction } from "./actions";
@@ -14,10 +15,18 @@ function HireButton() {
   );
 }
 
-function FormButton({ children, pendingLabel }: { children: ReactNode; pendingLabel: string }) {
+function FormButton({
+  children,
+  pendingLabel,
+  variant = "ghost",
+}: {
+  children: ReactNode;
+  pendingLabel: string;
+  variant?: "ghost" | "danger";
+}) {
   const { pending } = useFormStatus();
   return (
-    <button className="btn btn-ghost" type="submit" disabled={pending}>
+    <button className={`btn btn-${variant}`} type="submit" disabled={pending}>
       {pending ? pendingLabel : children}
     </button>
   );
@@ -74,6 +83,7 @@ export function AgencyClient({ agents }: { agents: BasicAgent[] }) {
                     </span>
                   </div>
                   <p className="agent-type">{a.type}</p>
+                  <Link href={`/agency/${a.id}`} className="agent-manage">Manage authority →</Link>
                   <div className="agent-actions">
                     {active ? (
                       <form action={suspendAction}>
@@ -88,7 +98,7 @@ export function AgencyClient({ agents }: { agents: BasicAgent[] }) {
                     )}
                     <form action={fireAction}>
                       <input type="hidden" name="id" value={a.id} />
-                      <FormButton pendingLabel="Firing…">Fire</FormButton>
+                      <FormButton pendingLabel="Firing…" variant="danger">Fire</FormButton>
                     </form>
                   </div>
                 </li>

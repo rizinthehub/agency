@@ -8,6 +8,7 @@ import {
   removeAgentFromGroup,
   regenerateAgentSecretById,
 } from "@/lib/agency";
+import { runAgentWorker, type WorkerResult } from "@/lib/agent-token";
 
 function ids(formData: FormData) {
   const agentId = String(formData.get("agentId") ?? "").trim();
@@ -57,5 +58,26 @@ export async function regenerateSecretAction(
     return { clientSecret, clientId };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Failed to regenerate secret" };
+  }
+}
+
+/**
+ * M3: dispatch the agent worker against the protected resource server and return the
+ * raw outcome (status + parsed body) so the UI can show grant/deny immediately.
+ */
+export async function runAgentWorkerAction(
+  _prev: WorkerResult | null,
+  _formData: FormData,
+): Promise<WorkerResult> {
+  const recordId = process.env.AGENT_RECORD_ID ?? "demo-record";
+  try {
+    return await runAgentWorker(recordId, { method: "GET" });
+  } catch (e) {
+    return {
+      ok: false,
+      status: 0,
+      data: null,
+      error: e instanceof Error ? e.message : String(e),
+    };
   }
 }

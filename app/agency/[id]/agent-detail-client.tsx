@@ -10,7 +10,9 @@ import {
   addGroupAction,
   removeGroupAction,
   regenerateSecretAction,
+  runAgentWorkerAction,
 } from "./actions";
+import type { WorkerResult } from "@/lib/agent-token";
 
 function FormButton({ children, pendingLabel }: { children: ReactNode; pendingLabel: string }) {
   const { pending } = useFormStatus();
@@ -141,9 +143,67 @@ export function AgentAuthorityClient({
           )}
         </section>
 
+        <WorkerSection status={status} />
+
         <SecretSection agentId={agentId} />
       </div>
     </main>
+  );
+}
+
+function WorkerSection({ status }: { status: string }) {
+  const [result, formAction, pending] = useActionState(runAgentWorkerAction, null);
+  const active = status === "ACTIVE";
+
+  return (
+    <section className="auth-section">
+      <div className="section-head">
+        <h2>Agent worker</h2>
+        <p className="muted">
+          Dispatch this agent to the protected resource server. Access is enforced by live
+          token introspection — suspend the agent and the next call is denied.
+        </p>
+      </div>
+
+      <p className={`agent-status ${active ? "is-active" : "is-off"}`}>{status}</p>
+
+      <form action={formAction}>
+        <button className="btn btn-accent btn-sm" type="submit" disabled={pending}>
+          {pending ? "Dispatching…" : "▶ Run agent worker"}
+        </button>
+      </form>
+
+      {result && (
+        <div
+          style={{
+            marginTop: "0.9rem",
+            padding: "0.75rem 0.9rem",
+            borderRadius: "10px",
+            border: `1px solid ${result.ok ? "#1f9d55" : "#c0392b"}`,
+            background: result.ok ? "rgba(31,157,85,0.08)" : "rgba(192,57,43,0.08)",
+          }}
+        >
+          <p style={{ margin: "0 0 0.4rem", fontWeight: 600 }}>
+            {result.ok ? "✓ Access granted" : "✗ Access denied"}
+            {result.status ? ` (HTTP ${result.status})` : ""}
+          </p>
+          {result.error && (
+            <p style={{ margin: "0 0 0.4rem", color: "#c0392b", fontSize: "0.85rem" }}>{result.error}</p>
+          )}
+          <pre
+            style={{
+              margin: 0,
+              fontSize: "0.78rem",
+              whiteSpace: "pre-wrap",
+              wordBreak: "break-word",
+              fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+            }}
+          >
+            {JSON.stringify(result.data, null, 2)}
+          </pre>
+        </div>
+      )}
+    </section>
   );
 }
 
