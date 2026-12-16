@@ -30,6 +30,7 @@
   --accent-ink: #04121f;     /* text on accent fill — AA on #3688FF */
   --danger: #ff5a5f;         /* reserved for destructive intent */
   --on-danger: #1a0405;
+  --ok: #3ad29f;             /* positive / active status */
 
   /* system */
   --radius: 12px;
@@ -292,6 +293,57 @@ h1, h2, h3 {
   display: grid;
   place-items: center;
   padding: 48px 24px;
+}
+
+/* ---- agency workspace ---- */
+.agency { padding: 72px 0 64px; min-height: calc(100vh - 64px); }
+.agency-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; margin-bottom: 32px;
+}
+.agency-head h1 { font-size: clamp(30px, 4.4vw, 46px); margin-bottom: 10px; }
+.agent-count {
+  font-family: var(--font-display); font-size: 13px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted);
+  border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px;
+}
+.hire-form {
+  display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); padding: 16px; margin-bottom: 36px;
+}
+.field {
+  font-family: var(--font-body); font-size: 15px; color: var(--text);
+  background: var(--surface-2); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm); padding: 10px 14px; min-width: 220px; flex: 1 1 220px;
+}
+.field::placeholder { color: var(--faint); }
+.field:focus-visible { outline: none; box-shadow: var(--ring); }
+
+.agent-grid {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px;
+}
+.agent-card {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); padding: 20px;
+  display: flex; flex-direction: column; gap: 12px;
+  transition: border-color .15s ease, transform .08s ease;
+}
+.agent-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+.agent-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.agent-meta h3 { font-size: 18px; }
+.agent-type { color: var(--muted); font-size: 13px; margin: 0; }
+.agent-status {
+  font-family: var(--font-display); font-size: 11px; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 9px;
+  border-radius: 999px; border: 1px solid var(--border-strong);
+}
+.agent-status.is-active { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--border-strong)); }
+.agent-status.is-off { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--border-strong)); }
+.empty {
+  border: 1px dashed var(--border-strong); border-radius: var(--radius);
+  padding: 40px; text-align: center; color: var(--muted);
 }
 
 /* ---- responsive: no overflow at 280px ---- */

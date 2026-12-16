@@ -1,0 +1,79 @@
+"use client";
+
+import type { BasicAgent } from "@thunderid/javascript";
+import { useFormStatus } from "react-dom";
+import { hireAction, fireAction } from "./actions";
+
+function HireButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button className="btn btn-accent" type="submit" disabled={pending}>
+      {pending ? "Hiring…" : "Hire agent"}
+    </button>
+  );
+}
+
+export function AgencyClient({ agents }: { agents: BasicAgent[] }) {
+  return (
+    <main className="agency">
+      <div className="wrap">
+        <header className="agency-head">
+          <div>
+            <p className="eyebrow">Agentic AI Community Day</p>
+            <h1>Your Agency</h1>
+            <p className="muted">
+              Every agent is a real ThunderID identity. Hire, scope, and fire from one place.
+            </p>
+          </div>
+          <span className="agent-count">
+            {agents.length} {agents.length === 1 ? "agent" : "agents"}
+          </span>
+        </header>
+
+        <form className="hire-form" action={hireAction}>
+          <input
+            className="field"
+            name="name"
+            placeholder="Agent name"
+            required
+            maxLength={80}
+          />
+          <input
+            className="field"
+            name="description"
+            placeholder="What it does (optional)"
+            maxLength={200}
+          />
+          <HireButton />
+        </form>
+
+        {agents.length === 0 ? (
+          <div className="empty">No agents yet — hire your first one above.</div>
+        ) : (
+          <ul className="agent-grid">
+            {agents.map((a) => {
+              const name = (a.attributes?.name as string) ?? a.id;
+              const statusValue = a.status?.value;
+              const active = statusValue === "ACTIVE";
+              return (
+                <li key={a.id} className="agent-card">
+                  <div className="agent-meta">
+                    <h3>{name}</h3>
+                    <span className={`agent-status ${active ? "is-active" : "is-off"}`}>
+                      {statusValue ?? "UNKNOWN"}
+                    </span>
+                  </div>
+                  <p className="agent-type">{a.type}</p>
+                  <form action={fireAction}>
+                    <input type="hidden" name="id" value={a.id} />
+                    <button className="btn btn-ghost" type="submit">Fire</button>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </main>
+  );
+}

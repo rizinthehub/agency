@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { SignedIn, SignedOut } from "@thunderid/nextjs";
-import { useRouter } from "next/navigation";
 
 /* Inline vector animation — agent identity mesh (no raster image, no fake divs). */
 function AgentMesh() {
@@ -55,7 +54,6 @@ function AgentMesh() {
 }
 
 export default function Home() {
-  const router = useRouter();
 
   return (
     <>
@@ -72,9 +70,7 @@ export default function Home() {
               <Link href="/signup" className="btn btn-accent">Get started</Link>
             </SignedOut>
             <SignedIn>
-              <button className="btn btn-accent" onClick={() => router.push("/")}>
-                Go to the Agency
-              </button>
+              <Link href="/agency" className="btn btn-accent">Go to the Agency</Link>
             </SignedIn>
           </nav>
         </div>

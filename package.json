@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@thunderid/nextjs": "^1.33.0",
+    "@thunderid/javascript": "^1.35.0",
     "next": "16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
