@@ -53,7 +53,7 @@ export function AuditDashboardClient({ entries }: { entries: AuditEntry[] }) {
           </button>
         </header>
 
-        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", margin: "0.8rem 0" }}>
+        <div className="audit-filter">
           {(["all", "allow", "deny"] as const).map((f) => (
             <button
               key={f}
@@ -81,37 +81,38 @@ export function AuditDashboardClient({ entries }: { entries: AuditEntry[] }) {
         {shown.length === 0 ? (
           <p className="muted">No access attempts yet — run an agent worker from an agent&apos;s page.</p>
         ) : (
-          <table className="audit-table">
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>Agent</th>
-                <th>Method</th>
-                <th>Record</th>
-                <th>Decision</th>
-                <th>Reason</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((e, i) => (
-                <tr
-                  key={i}
-                  style={{
-                    background: e.decision === "allow" ? "rgba(31,157,85,0.05)" : "rgba(192,57,43,0.05)",
-                  }}
-                >
-                  <td>{new Date(e.ts).toLocaleString()}</td>
-                  <td style={{ fontFamily: "ui-monospace, monospace", fontSize: "0.8rem" }}>{e.agent ?? "—"}</td>
-                  <td>{e.method}</td>
-                  <td>{e.recordId}</td>
-                  <td>{e.decision === "allow" ? "✓ granted" : "✗ denied"}</td>
-                  <td>{e.reason}</td>
-                  <td>{e.status}</td>
+          <div className="audit-wrap">
+            <table className="audit-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Agent</th>
+                  <th>Method</th>
+                  <th>Record</th>
+                  <th>Decision</th>
+                  <th>Reason</th>
+                  <th>Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {shown.map((e, i) => (
+                  <tr key={i}>
+                    <td className="mono">{new Date(e.ts).toLocaleString()}</td>
+                    <td className="mono">{e.agent ?? "—"}</td>
+                    <td>{e.method}</td>
+                    <td>{e.recordId}</td>
+                    <td>
+                      <span className={`decision ${e.decision === "allow" ? "grant" : "deny"}`}>
+                        {e.decision === "allow" ? "✓ granted" : "✗ denied"}
+                      </span>
+                    </td>
+                    <td>{e.reason}</td>
+                    <td className="mono">{e.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </main>

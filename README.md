@@ -88,3 +88,4 @@ ordering + 200-entry cap.
 - [x] Milestone 5 — Scoped authority (OAuth scope from introspection claim) + server-side audit log
 - [x] Milestone 6 — Pure, tested auth-policy gate (`evaluateAccess`) + observability (filter, CSV, `/agency/audit`)
 - [x] Milestone 7 — Per-agent scope policy: the agency sets each agent's required OAuth scopes in the UI; the resource server enforces them per request (stored in `.data/agent-scopes.json`)
+- [x] Milestone 8 — “THE BUREAU” UI overhaul: paper/dossier design system, Archivo + IBM Plex typography, and authored motion

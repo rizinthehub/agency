@@ -28,6 +28,16 @@ function FormButton({ children, pendingLabel }: { children: ReactNode; pendingLa
   );
 }
 
+/** Status stamp — replays a one-shot "stamp" whenever the status changes. */
+function StampBadge({ status }: { status: string }) {
+  const active = status === "ACTIVE";
+  return (
+    <span key={status} className={`stamp stamp-in ${active ? "is-active" : "is-off"}`}>
+      {status}
+    </span>
+  );
+}
+
 type RoleLite = { id: string; name: string };
 type GroupLite = { id: string; name: string };
 
@@ -76,17 +86,17 @@ export function AgentAuthorityClient({
             <h1>{name}</h1>
             <p className="muted">{type}</p>
           </div>
-          <span className={`agent-status ${active ? "is-active" : "is-off"}`}>{status}</span>
+          <StampBadge status={status} />
         </header>
 
         <LifecycleSection agentId={agentId} status={status} />
 
-        <section className="auth-section">
-          <div className="section-head">
+        <section className="sheet">
+          <div className="sheet-head">
+            <span className="sheet-idx">01</span>
             <h2>Roles</h2>
-            <p className="muted">Scoped authority this agent holds, directly or through its groups.</p>
           </div>
-
+          <p className="sheet-note">Scoped authority this agent holds, directly or through its groups.</p>
           <ul className="chip-list">
             {roles.length === 0 && <li className="muted">No roles assigned.</li>}
             {roles.map((rname) => {
@@ -118,16 +128,16 @@ export function AgentAuthorityClient({
               <FormButton pendingLabel="Granting…">Grant</FormButton>
             </form>
           ) : (
-            <p className="muted grant-empty">All available roles are assigned.</p>
+            <p className="grant-empty">All available roles are assigned.</p>
           )}
         </section>
 
-        <section className="auth-section">
-          <div className="section-head">
+        <section className="sheet">
+          <div className="sheet-head">
+            <span className="sheet-idx">02</span>
             <h2>Groups</h2>
-            <p className="muted">Collections this agent belongs to.</p>
           </div>
-
+          <p className="sheet-note">Collections this agent belongs to.</p>
           <ul className="chip-list">
             {groups.length === 0 && <li className="muted">Not in any group.</li>}
             {groups.map((g) => (
@@ -154,7 +164,7 @@ export function AgentAuthorityClient({
               <FormButton pendingLabel="Adding…">Add</FormButton>
             </form>
           ) : (
-            <p className="muted grant-empty">No further groups to join.</p>
+            <p className="grant-empty">No further groups to join.</p>
           )}
         </section>
 
@@ -177,24 +187,26 @@ export function AgentAuthorityClient({
 
 /**
  * M4 kill switch: flip the agent's live status and the protected resource server
- * rejects its next call. Suspend/Reactivate are reversible (repeatable demo);
- * Fire is permanent and returns to the roster.
+ * rejects its next call. Suspend/Reactivate are reversible; Fire is permanent and
+ * plays an authored redaction stamp before the server redirect.
  */
 function LifecycleSection({ agentId, status }: { agentId: string; status: string }) {
+  const [firing, setFiring] = useState(false);
   const active = status === "ACTIVE";
   const suspended = status === "SUSPENDED";
 
   return (
-    <section className="auth-section">
-      <div className="section-head">
+    <section className="sheet">
+      <div className="sheet-head">
+        <span className="sheet-idx">00</span>
         <h2>Lifecycle &amp; kill switch</h2>
-        <p className="muted">
-          Suspending or firing an agent revokes its access to the protected resource server in
-          real time — its next token or call is rejected on sight.
-        </p>
       </div>
+      <p className="sheet-note">
+        Suspending or firing an agent revokes its access to the protected resource server in
+        real time — its next token or call is rejected on sight.
+      </p>
 
-      <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", marginTop: "0.6rem" }}>
+      <div className="grant-row" style={{ marginTop: 14 }}>
         {active && (
           <form action={suspendAgentAction}>
             <input type="hidden" name="agentId" value={agentId} />
@@ -207,20 +219,34 @@ function LifecycleSection({ agentId, status }: { agentId: string; status: string
             <button className="btn btn-accent btn-sm" type="submit">Reactivate agent</button>
           </form>
         )}
-        <form action={fireAgentAction}>
+        <form
+          action={fireAgentAction}
+          onSubmit={(e) => {
+            if (firing) return;
+            e.preventDefault();
+            setFiring(true);
+            const form = e.currentTarget;
+            window.setTimeout(() => form.requestSubmit(), 640);
+          }}
+        >
           <input type="hidden" name="agentId" value={agentId} />
           <button className="btn btn-danger btn-sm" type="submit">Fire agent</button>
         </form>
       </div>
+
+      {firing && (
+        <span className="fire-overlay">
+          <span className="stamp-big">Fired</span>
+        </span>
+      )}
     </section>
   );
 }
 
 /**
  * M7: per-agent scope policy. The agency picks which OAuth scopes this agent's token
- * must present to the protected resource server. The resource server reads this policy
- * (keyed by the agent's client_id) on every request and denies anything missing a
- * required scope with 403 — even for an otherwise-active agent.
+ * must present to the protected resource server. Enforced per request (403 if missing),
+ * even for an otherwise-active agent.
  */
 function ScopeSection({
   agentId,
@@ -236,36 +262,39 @@ function ScopeSection({
   const hasClient = Boolean(agentClientId);
 
   return (
-    <section className="auth-section">
-      <div className="section-head">
+    <section className="sheet">
+      <div className="sheet-head">
+        <span className="sheet-idx">03</span>
         <h2>Required scopes</h2>
-        <p className="muted">
-          The OAuth scopes this agent&apos;s token must present to the protected resource
-          server. Enforced on every call — missing one returns 403. Leave all unchecked to
-          fall back to the global REQUIRED_SCOPE default.
-        </p>
       </div>
+      <p className="sheet-note">
+        The OAuth scopes this agent&apos;s token must present to the protected resource
+        server. Enforced on every call — missing one returns 403. Leave all unchecked to
+        fall back to the global REQUIRED_SCOPE default.
+      </p>
 
       {!hasClient ? (
-        <p className="muted">Regenerate this agent&apos;s secret to enable per-agent scope policy.</p>
+        <p className="sheet-note">Regenerate this agent&apos;s secret to enable per-agent scope policy.</p>
       ) : (
         <form action={setAgentScopesAction}>
           <input type="hidden" name="agentId" value={agentId} />
           <input type="hidden" name="clientId" value={agentClientId} />
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem", margin: "0.5rem 0" }}>
+          <div style={{ marginTop: 8 }}>
             {availableScopes.map((s) => (
-              <label key={s} style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.9rem" }}>
+              <label key={s} className="scope-row">
                 <input type="checkbox" name="scopes" value={s} defaultChecked={requiredScopes.includes(s)} />
                 <code>{s}</code>
               </label>
             ))}
           </div>
-          <FormButton pendingLabel="Saving…">Save required scopes</FormButton>
+          <div className="grant-row" style={{ marginTop: 14 }}>
+            <FormButton pendingLabel="Saving…">Save required scopes</FormButton>
+          </div>
         </form>
       )}
 
       {hasClient && requiredScopes.length > 0 && (
-        <p className="muted" style={{ marginTop: "0.5rem" }}>
+        <p className="sheet-note" style={{ marginTop: 12 }}>
           Currently required: {requiredScopes.join(", ")}
         </p>
       )}
@@ -278,17 +307,18 @@ function WorkerSection({ status }: { status: string }) {
   const active = status === "ACTIVE";
 
   return (
-    <section className="auth-section">
-      <div className="section-head">
+    <section className="sheet">
+      <div className="sheet-head">
+        <span className="sheet-idx">04</span>
         <h2>Agent worker</h2>
-        <p className="muted">
-          Dispatch this agent to the protected resource server. Access is enforced by live
-          token introspection — suspend the agent and the next call is denied.
-        </p>
       </div>
+      <p className="sheet-note">
+        Dispatch this agent to the protected resource server. Access is enforced by live
+        token introspection — suspend the agent and the next call is denied.
+      </p>
 
-      <p className={`agent-status ${active ? "is-active" : "is-off"}`}>{status}</p>
-      <p className="muted" style={{ marginTop: "0.4rem" }}>
+      <StampBadge status={status} />
+      <p className="sheet-note">
         {active
           ? "Agent is ACTIVE — worker calls to the protected resource are allowed."
           : "Agent is SUSPENDED — the next worker call will be denied in real time (kill switch)."}
@@ -301,44 +331,20 @@ function WorkerSection({ status }: { status: string }) {
       </form>
 
       {result && (
-        <div
-          style={{
-            marginTop: "0.9rem",
-            padding: "0.75rem 0.9rem",
-            borderRadius: "10px",
-            border: `1px solid ${result.ok ? "#1f9d55" : "#c0392b"}`,
-            background: result.ok ? "rgba(31,157,85,0.08)" : "rgba(192,57,43,0.08)",
-          }}
-        >
-          <p style={{ margin: "0 0 0.4rem", fontWeight: 600 }}>
+        <div className={`worker-result ${result.ok ? "" : "denied"}`}>
+          <h4>
             {result.ok ? "✓ Access granted" : "✗ Access denied"}
             {result.status ? ` (HTTP ${result.status})` : ""}
-          </p>
-          {result.error && (
-            <p style={{ margin: "0 0 0.4rem", color: "#c0392b", fontSize: "0.85rem" }}>{result.error}</p>
-          )}
-          <pre
-            style={{
-              margin: 0,
-              fontSize: "0.78rem",
-              whiteSpace: "pre-wrap",
-              wordBreak: "break-word",
-              fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-            }}
-          >
-            {JSON.stringify(result.data, null, 2)}
-          </pre>
+          </h4>
+          {result.error && <p className="err">{result.error}</p>}
+          <pre>{JSON.stringify(result.data, null, 2)}</pre>
         </div>
       )}
     </section>
   );
 }
 
-/**
- * M5: every protected-resource decision (allow / deny + reason) is logged. This makes
- * the kill switch and the scope checks observable rather than a bare 200/401. M6 adds
- * filtering and CSV export so the log is actually useful during a kill-switch drill.
- */
+/** M5: every protected-resource decision is logged. M6 adds filtering + CSV export. */
 function downloadCsv(entries: AuditEntry[], filename: string) {
   const header = "ts,agent,method,recordId,decision,reason,status";
   const rows = entries.map((e) =>
@@ -361,16 +367,17 @@ function AuditSection({ entries }: { entries: AuditEntry[] }) {
   const shown = entries.filter((e) => filter === "all" || e.decision === filter);
 
   return (
-    <section className="auth-section">
-      <div className="section-head">
+    <section className="sheet">
+      <div className="sheet-head">
+        <span className="sheet-idx">05</span>
         <h2>Access log</h2>
-        <p className="muted">
-          Every call this agent made to the protected resource, decided by live introspection.
-          A suspension shows up here as a denial in real time.
-        </p>
       </div>
+      <p className="sheet-note">
+        Every call this agent made to the protected resource, decided by live introspection.
+        A suspension shows up here as a denial in real time.
+      </p>
 
-      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "0.7rem" }}>
+      <div className="audit-filter">
         {(["all", "allow", "deny"] as const).map((f) => (
           <button
             key={f}
@@ -392,41 +399,19 @@ function AuditSection({ entries }: { entries: AuditEntry[] }) {
       </div>
 
       {shown.length === 0 ? (
-        <p className="muted">
+        <p className="sheet-note">
           No {filter === "all" ? "" : filter === "allow" ? "granted " : "denied "}
           access attempts yet{filter === "all" ? " — run the agent worker above." : "."}
         </p>
       ) : (
-        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+        <ul className="audit-list">
           {shown.map((e, i) => (
-            <li
-              key={i}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.6rem",
-                padding: "0.45rem 0.6rem",
-                borderRadius: "8px",
-                fontSize: "0.82rem",
-                border: "1px solid var(--border, #2a3b54)",
-                background: e.decision === "allow" ? "rgba(31,157,85,0.06)" : "rgba(192,57,43,0.06)",
-              }}
-            >
-              <span
-                style={{
-                  width: "8px",
-                  height: "8px",
-                  borderRadius: "50%",
-                  background: e.decision === "allow" ? "#1f9d55" : "#c0392b",
-                  flex: "0 0 auto",
-                }}
-              />
-              <span style={{ fontFamily: "ui-monospace, monospace", fontWeight: 600 }}>{e.method}</span>
-              <span style={{ fontWeight: 600 }}>{e.decision === "allow" ? "✓ granted" : "✗ denied"}</span>
-              <span className="muted" style={{ flex: 1 }}>{e.reason}{e.status ? ` (${e.status})` : ""}</span>
-              <span className="muted" style={{ opacity: 0.7 }}>
-                {new Date(e.ts).toLocaleTimeString()}
-              </span>
+            <li key={i} className={`audit-row ${e.decision === "allow" ? "" : "denied"}`}>
+              <span className="dot" />
+              <span className="m">{e.method}</span>
+              <span className="d">{e.decision === "allow" ? "✓ granted" : "✗ denied"}</span>
+              <span className="r">{e.reason}{e.status ? ` (${e.status})` : ""}</span>
+              <span className="t">{new Date(e.ts).toLocaleTimeString()}</span>
             </li>
           ))}
         </ul>
@@ -442,11 +427,12 @@ function SecretSection({ agentId }: { agentId: string }) {
   );
 
   return (
-    <section className="auth-section">
-      <div className="section-head">
+    <section className="sheet">
+      <div className="sheet-head">
+        <span className="sheet-idx">06</span>
         <h2>Client secret</h2>
-        <p className="muted">Rotate this agent&apos;s OAuth client secret. The new value is shown only once.</p>
       </div>
+      <p className="sheet-note">Rotate this agent&apos;s OAuth client secret. The new value is shown only once.</p>
 
       <form action={formAction}>
         <input type="hidden" name="agentId" value={agentId} />

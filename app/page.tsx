@@ -2,59 +2,9 @@
 
 import Link from "next/link";
 import { SignedIn, SignedOut } from "@thunderid/nextjs";
-
-/* Inline vector animation — agent identity mesh (no raster image, no fake divs). */
-function AgentMesh() {
-  const nodes = [
-    { x: 70, y: 80, active: false, d: "0s" },
-    { x: 205, y: 48, active: false, d: "0.4s" },
-    { x: 340, y: 92, active: true, d: "0.8s" },
-    { x: 140, y: 185, active: false, d: "0.2s" },
-    { x: 300, y: 205, active: false, d: "0.6s" },
-    { x: 425, y: 165, active: false, d: "1s" },
-    { x: 235, y: 305, active: false, d: "0.3s" },
-    { x: 95, y: 285, active: false, d: "0.9s" },
-  ];
-  const edges = [
-    [0, 1], [1, 2], [0, 3], [1, 3], [2, 4], [3, 4],
-    [4, 5], [3, 6], [6, 7], [4, 6], [2, 5], [7, 3],
-  ];
-  return (
-    <svg
-      className="mesh"
-      viewBox="0 0 480 380"
-      role="img"
-      aria-label="Network of autonomous agent identities linked by ThunderID"
-    >
-      <g className="edges" fill="none">
-        {edges.map(([a, b], i) => (
-          <line
-            key={i}
-            x1={nodes[a].x}
-            y1={nodes[a].y}
-            x2={nodes[b].x}
-            y2={nodes[b].y}
-          />
-        ))}
-      </g>
-      <g className="nodes">
-        {nodes.map((n, i) => (
-          <circle
-            key={i}
-            className={n.active ? "node is-active" : "node"}
-            cx={n.x}
-            cy={n.y}
-            r={n.active ? 9 : 6}
-            style={{ animationDelay: n.d }}
-          />
-        ))}
-      </g>
-    </svg>
-  );
-}
+import { DossierStage } from "./components/DossierStage";
 
 export default function Home() {
-
   return (
     <>
       <header className="nav">
@@ -66,18 +16,18 @@ export default function Home() {
             <Link href="#how" className="hide-sm">How it works</Link>
             <Link href="#start" className="hide-sm">Network</Link>
             <SignedOut>
-              <Link href="/signin" className="btn btn-ghost">Sign In</Link>
-              <Link href="/signup" className="btn btn-accent">Get started</Link>
+              <Link href="/signin">Sign In</Link>
+              <Link href="/signup">Get started</Link>
             </SignedOut>
             <SignedIn>
-              <Link href="/agency" className="btn btn-accent">Go to the Agency</Link>
+              <Link href="/agency">Go to the Agency</Link>
             </SignedIn>
           </nav>
         </div>
       </header>
 
       <main>
-        {/* HERO — split / asymmetric, vector animation as focal point */}
+        {/* HERO — editorial split, authored illustration as focal point */}
         <section className="hero">
           <div className="wrap hero-grid">
             <div className="hero-copy">
@@ -88,7 +38,7 @@ export default function Home() {
               <p className="lead">
                 Your bots deserve an HR department. Hire agents as real
                 ThunderID identities, scope their authority, and fire them
-                with a click.
+                with a cryptographic click.
               </p>
               <div className="hero-actions">
                 <Link href="/signup" className="btn btn-accent">Get started</Link>
@@ -97,40 +47,53 @@ export default function Home() {
             </div>
 
             <figure className="hero-figure" aria-hidden="true">
-              <AgentMesh />
+              <DossierStage />
             </figure>
           </div>
         </section>
 
-        {/* FEATURE STRIP — distinct verbs, not three identical cards */}
-        <section className="strip">
+        {/* FEATURES — ruled list, not three identical cards */}
+        <section className="section" id="features">
           <div className="wrap">
-            <div className="strip-grid">
-              <div className="feature">
-                <span className="k">Hire</span>
-                <h3>Real identities</h3>
-                <p>Every agent gets a verifiable ThunderID, not a shared API key.</p>
-              </div>
-              <div className="feature">
-                <span className="k">Manage</span>
-                <h3>Scoped authority</h3>
-                <p>Grant only the access each agent needs — and nothing it doesn&apos;t.</p>
-              </div>
-              <div className="feature">
-                <span className="k">Fire</span>
-                <h3>Cryptographic offboarding</h3>
-                <p>Termination is signed, instant, and irreversible.</p>
-              </div>
+            <div className="section-head">
+              <h2>The personnel bureau, for bots</h2>
+              <p>Three verbs. One filing system. Zero shared API keys.</p>
             </div>
+            <ul className="feature-list">
+              <li className="feature-row">
+                <span className="feature-idx">01</span>
+                <span className="feature-verb">Hire</span>
+                <div>
+                  <h3>Real identities</h3>
+                  <p>Every agent gets a verifiable ThunderID, not a shared API key.</p>
+                </div>
+              </li>
+              <li className="feature-row">
+                <span className="feature-idx">02</span>
+                <span className="feature-verb">Manage</span>
+                <div>
+                  <h3>Scoped authority</h3>
+                  <p>Grant only the access each agent needs — and nothing it doesn&apos;t.</p>
+                </div>
+              </li>
+              <li className="feature-row">
+                <span className="feature-idx">03</span>
+                <span className="feature-verb">Fire</span>
+                <div>
+                  <h3>Cryptographic offboarding</h3>
+                  <p>Termination is signed, instant, and irreversible.</p>
+                </div>
+              </li>
+            </ul>
           </div>
         </section>
 
-        {/* HOW IT WORKS — numbered, asymmetric */}
+        {/* HOW IT WORKS — numbered dossier */}
         <section className="section" id="how">
           <div className="wrap">
             <div className="section-head">
               <h2>From prompt to payroll in three steps</h2>
-              <p className="muted">
+              <p>
                 No console spelunking. Spin up an agent identity the same way
                 you&apos;d onboard a contractor.
               </p>
@@ -138,21 +101,21 @@ export default function Home() {
 
             <div className="steps">
               <div className="step">
-                <div className="num">1</div>
+                <div className="step-num">01</div>
                 <div>
                   <h3>Create the identity</h3>
                   <p>Issue a ThunderID for the agent — name, role, and a cryptographic keypair it actually owns.</p>
                 </div>
               </div>
               <div className="step">
-                <div className="num">2</div>
+                <div className="step-num">02</div>
                 <div>
                   <h3>Scope the authority</h3>
                   <p>Assign the exact permissions the job requires. Revoke any of them without touching the others.</p>
                 </div>
               </div>
               <div className="step">
-                <div className="num">3</div>
+                <div className="step-num">03</div>
                 <div>
                   <h3>Fire with a click</h3>
                   <p>When the task is done, terminate the identity. The signature invalidates it everywhere at once.</p>
@@ -162,18 +125,14 @@ export default function Home() {
           </div>
         </section>
 
-        {/* CLOSING CTA */}
-        <section className="section" id="start">
-          <div className="wrap">
-            <div className="cta">
-              <div>
-                <h2>Give your agents the HR they deserve</h2>
-                <p>Join the Agentic AI Community Day and put your bots on the books.</p>
-              </div>
-              <div className="hero-actions">
-                <Link href="/signup" className="btn btn-accent">Get started</Link>
-              </div>
+        {/* CLOSING CTA — full-bleed ink band */}
+        <section className="cta-band" id="start">
+          <div className="wrap cta-inner">
+            <div>
+              <h2>Give your agents the HR they deserve</h2>
+              <p>Join the Agentic AI Community Day and put your bots on the books.</p>
             </div>
+            <Link href="/signup" className="btn btn-accent">Get started</Link>
           </div>
         </section>
       </main>

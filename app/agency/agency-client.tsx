@@ -26,7 +26,7 @@ function FormButton({
 }) {
   const { pending } = useFormStatus();
   return (
-    <button className={`btn btn-${variant}`} type="submit" disabled={pending}>
+    <button className={`btn btn-${variant} btn-sm`} type="submit" disabled={pending}>
       {pending ? pendingLabel : children}
     </button>
   );
@@ -51,6 +51,7 @@ export function AgencyClient({ agents }: { agents: BasicAgent[] }) {
         </header>
 
         <form className="hire-form" action={hireAction}>
+          <span className="mono-label">New personnel</span>
           <input
             className="field"
             name="name"
@@ -76,14 +77,16 @@ export function AgencyClient({ agents }: { agents: BasicAgent[] }) {
               const statusValue = a.status?.value;
               const active = statusValue === "ACTIVE";
               return (
-                <li key={a.id} className="agent-card">
+                <li key={a.id} className="agent-sheet">
                   <div className="agent-meta">
-                    <h3>{name}</h3>
-                    <span className={`agent-status ${active ? "is-active" : "is-off"}`}>
+                    <div>
+                      <div className="agent-name">{name}</div>
+                      <p className="agent-type">{a.type}</p>
+                    </div>
+                    <span className={`stamp ${active ? "is-active" : "is-off"}`}>
                       {statusValue ?? "UNKNOWN"}
                     </span>
                   </div>
-                  <p className="agent-type">{a.type}</p>
                   <Link href={`/agency/${a.id}`} className="agent-manage">Manage authority →</Link>
                   <div className="agent-actions">
                     {active ? (
@@ -99,7 +102,7 @@ export function AgencyClient({ agents }: { agents: BasicAgent[] }) {
                     )}
                     <form action={fireAction}>
                       <input type="hidden" name="id" value={a.id} />
-                      <FormButton pendingLabel="Firing…">Fire</FormButton>
+                      <FormButton pendingLabel="Firing…" variant="danger">Fire</FormButton>
                     </form>
                   </div>
                 </li>
