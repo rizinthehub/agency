@@ -1,12 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import {
   grantRole,
   revokeRole,
   addAgentToGroup,
   removeAgentFromGroup,
   regenerateAgentSecretById,
+  suspendAgentById,
+  unsuspendAgentById,
+  fireAgent,
 } from "@/lib/agency";
 import { runAgentWorker, type WorkerResult } from "@/lib/agent-token";
 
@@ -80,4 +84,30 @@ export async function runAgentWorkerAction(
       error: e instanceof Error ? e.message : String(e),
     };
   }
+}
+
+/**
+ * M4 kill-switch controls. Suspend / reactivate flip the agent's live status in
+ * ThunderID; the protected resource server's introspection then rejects the agent on
+ * the very next call. Firing is irreversible, so we navigate back to the roster.
+ */
+export async function suspendAgentAction(formData: FormData) {
+  const agentId = String(formData.get("agentId") ?? "").trim();
+  if (!agentId) return;
+  await suspendAgentById(agentId);
+  revalidatePath(`/agency/${agentId}`);
+}
+
+export async function unsuspendAgentAction(formData: FormData) {
+  const agentId = String(formData.get("agentId") ?? "").trim();
+  if (!agentId) return;
+  await unsuspendAgentById(agentId);
+  revalidatePath(`/agency/${agentId}`);
+}
+
+export async function fireAgentAction(formData: FormData) {
+  const agentId = String(formData.get("agentId") ?? "").trim();
+  if (!agentId) return;
+  await fireAgent(agentId);
+  redirect("/agency");
 }

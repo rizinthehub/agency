@@ -51,6 +51,6 @@ Human owner ──(OIDC, @thunderid/nextjs)──> Next.js app (AGENCY)
 - [x] Milestone 0 — ThunderID running, endpoints verified
 - [x] Milestone 1 — Next.js scaffold + human sign-in (this repo)
 - [x] Milestone 2 — Hire / Roster / Fire (agent lifecycle)
-- [ ] Milestone 3 — Protected resource server + agent worker
-- [ ] Milestone 4 — The kill switch that works (demo)
+- [x] Milestone 3 — Protected resource server + agent worker
+- [x] Milestone 4 — The kill switch that works (demo)
 - [ ] Milestone 5 — Enhancements (VC employment record, reviews, MCP)

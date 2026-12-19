@@ -11,6 +11,9 @@ import {
   removeGroupAction,
   regenerateSecretAction,
   runAgentWorkerAction,
+  suspendAgentAction,
+  unsuspendAgentAction,
+  fireAgentAction,
 } from "./actions";
 import type { WorkerResult } from "@/lib/agent-token";
 
@@ -65,6 +68,8 @@ export function AgentAuthorityClient({
           </div>
           <span className={`agent-status ${active ? "is-active" : "is-off"}`}>{status}</span>
         </header>
+
+        <LifecycleSection agentId={agentId} status={status} />
 
         <section className="auth-section">
           <div className="section-head">
@@ -151,6 +156,47 @@ export function AgentAuthorityClient({
   );
 }
 
+/**
+ * M4 kill switch: flip the agent's live status and the protected resource server
+ * rejects its next call. Suspend/Reactivate are reversible (repeatable demo);
+ * Fire is permanent and returns to the roster.
+ */
+function LifecycleSection({ agentId, status }: { agentId: string; status: string }) {
+  const active = status === "ACTIVE";
+  const suspended = status === "SUSPENDED";
+
+  return (
+    <section className="auth-section">
+      <div className="section-head">
+        <h2>Lifecycle &amp; kill switch</h2>
+        <p className="muted">
+          Suspending or firing an agent revokes its access to the protected resource server in
+          real time — its next token or call is rejected on sight.
+        </p>
+      </div>
+
+      <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", marginTop: "0.6rem" }}>
+        {active && (
+          <form action={suspendAgentAction}>
+            <input type="hidden" name="agentId" value={agentId} />
+            <button className="btn btn-danger btn-sm" type="submit">Suspend agent</button>
+          </form>
+        )}
+        {suspended && (
+          <form action={unsuspendAgentAction}>
+            <input type="hidden" name="agentId" value={agentId} />
+            <button className="btn btn-accent btn-sm" type="submit">Reactivate agent</button>
+          </form>
+        )}
+        <form action={fireAgentAction}>
+          <input type="hidden" name="agentId" value={agentId} />
+          <button className="btn btn-danger btn-sm" type="submit">Fire agent</button>
+        </form>
+      </div>
+    </section>
+  );
+}
+
 function WorkerSection({ status }: { status: string }) {
   const [result, formAction, pending] = useActionState(runAgentWorkerAction, null);
   const active = status === "ACTIVE";
@@ -166,6 +212,11 @@ function WorkerSection({ status }: { status: string }) {
       </div>
 
       <p className={`agent-status ${active ? "is-active" : "is-off"}`}>{status}</p>
+      <p className="muted" style={{ marginTop: "0.4rem" }}>
+        {active
+          ? "Agent is ACTIVE — worker calls to the protected resource are allowed."
+          : "Agent is SUSPENDED — the next worker call will be denied in real time (kill switch)."}
+      </p>
 
       <form action={formAction}>
         <button className="btn btn-accent btn-sm" type="submit" disabled={pending}>
