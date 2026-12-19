@@ -16,6 +16,7 @@ import {
   fireAgentAction,
 } from "./actions";
 import type { WorkerResult } from "@/lib/agent-token";
+import type { AuditEntry } from "@/lib/audit";
 
 function FormButton({ children, pendingLabel }: { children: ReactNode; pendingLabel: string }) {
   const { pending } = useFormStatus();
@@ -38,6 +39,7 @@ export function AgentAuthorityClient({
   groups,
   allRoles,
   allGroups,
+  audit,
 }: {
   agentId: string;
   name: string;
@@ -47,6 +49,7 @@ export function AgentAuthorityClient({
   groups: GroupLite[];
   allRoles: RoleLite[];
   allGroups: GroupLite[];
+  audit: AuditEntry[];
 }) {
   const active = status === "ACTIVE";
   const roleByName = new Map(allRoles.map((r) => [r.name, r.id]));
@@ -149,6 +152,8 @@ export function AgentAuthorityClient({
         </section>
 
         <WorkerSection status={status} />
+
+        <AuditSection entries={audit} />
 
         <SecretSection agentId={agentId} />
       </div>
@@ -253,6 +258,62 @@ function WorkerSection({ status }: { status: string }) {
             {JSON.stringify(result.data, null, 2)}
           </pre>
         </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * M5: every protected-resource decision (allow / deny + reason) is logged. This makes
+ * the kill switch and the scope checks observable rather than a bare 200/401.
+ */
+function AuditSection({ entries }: { entries: AuditEntry[] }) {
+  return (
+    <section className="auth-section">
+      <div className="section-head">
+        <h2>Access log</h2>
+        <p className="muted">
+          Every call this agent made to the protected resource, decided by live introspection.
+          A suspension shows up here as a denial in real time.
+        </p>
+      </div>
+
+      {entries.length === 0 ? (
+        <p className="muted">No access attempts yet — run the agent worker above.</p>
+      ) : (
+        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+          {entries.map((e, i) => (
+            <li
+              key={i}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "0.6rem",
+                padding: "0.45rem 0.6rem",
+                borderRadius: "8px",
+                fontSize: "0.82rem",
+                border: "1px solid var(--border, #2a3b54)",
+                background: e.decision === "allow" ? "rgba(31,157,85,0.06)" : "rgba(192,57,43,0.06)",
+              }}
+            >
+              <span
+                style={{
+                  width: "8px",
+                  height: "8px",
+                  borderRadius: "50%",
+                  background: e.decision === "allow" ? "#1f9d55" : "#c0392b",
+                  flex: "0 0 auto",
+                }}
+              />
+              <span style={{ fontFamily: "ui-monospace, monospace", fontWeight: 600 }}>{e.method}</span>
+              <span style={{ fontWeight: 600 }}>{e.decision === "allow" ? "✓ granted" : "✗ denied"}</span>
+              <span className="muted" style={{ flex: 1 }}>{e.reason}{e.status ? ` (${e.status})` : ""}</span>
+              <span className="muted" style={{ opacity: 0.7 }}>
+                {new Date(e.ts).toLocaleTimeString()}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

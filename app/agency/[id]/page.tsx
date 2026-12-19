@@ -5,6 +5,7 @@ import {
   listRoles,
   listGroups,
 } from "@/lib/agency";
+import { getAudit } from "@/lib/audit";
 import { AgentAuthorityClient } from "./agent-detail-client";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,12 @@ export default async function AgentDetailPage({
 
   const name = (agent.attributes?.name as string) ?? agent.id;
   const statusValue = agent.status?.value ?? "UNKNOWN";
+  const agentClientId = (agent as { clientId?: string }).clientId;
+
+  // M5: surface this agent's recent access decisions (scoped to its client_id).
+  const audit = (await getAudit())
+    .filter((e) => !agentClientId || e.agent === agentClientId)
+    .slice(0, 20);
 
   return (
     <AgentAuthorityClient
@@ -37,6 +44,7 @@ export default async function AgentDetailPage({
       groups={groups}
       allRoles={allRoles}
       allGroups={allGroups}
+      audit={audit}
     />
   );
 }
