@@ -41,6 +41,7 @@ app and gives an autonomous **agent worker** a way to reach it.
 
 ## Env additions (see `.env.example`)
 
+```
 RESOURCE_SERVER_CLIENT_ID=
 RESOURCE_SERVER_CLIENT_SECRET=
 # THUNDERID_INTROSPECTION_URL=   # only if your tenant's endpoint differs
@@ -51,11 +52,14 @@ AGENT_CLIENT_SECRET=
 AGENT_RECORD_ID=demo-record
 APP_BASE_URL=http://localhost:3000
 # REQUIRED_SCOPE=agency:records  # M5: resource server requires this scope (optional)
+```
 
 ## Run the demo
 
+```bash
 npm install
 npm run dev                      # Next app on :3000 (serves the protected route)
+```
 
 Then either:
 
@@ -69,16 +73,22 @@ Then either:
    switch instant.
 
 **B) Standalone worker:**
+```bash
 node agent-worker.mjs
+```
 Exit code `0` = granted, `1` = denied.
 
 ## M5 — scoped authorization (optional)
 
-Set `REQUIRED_SCOPE` (e.g. `agency:records`) and have the worker request the same scope
-via `AGENT_SCOPE`. The protected route then rejects tokens that don't carry the scope
-with `403 missing_scope`, even for an active agent. This is the capstone: the agency
-manages scope, and the resource server enforces it. Leave `REQUIRED_SCOPE` unset to keep
-the M4 (active-only) behavior.
+Scopes are now managed **per agent** (M7): open an agent → **Required scopes** → tick the
+OAuth scopes its token must present (e.g. `agency:records:read`, `agency:records:write`).
+The protected route looks the policy up by the agent's `client_id` on every request and
+returns `403 missing_scope` if the token is missing any required scope — even for an active
+agent. The global `REQUIRED_SCOPE` env is only a fallback used when an agent has no
+per-agent policy. Request the scope on the token via `AGENT_SCOPE` in `.env.local`.
+
+This is the capstone: the agency manages fine-grained scope, and the resource server
+enforces it. Leave everything unset to keep the M4 (active-only) behavior.
 
 ## Notes / honest caveats
 

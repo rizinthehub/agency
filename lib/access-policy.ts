@@ -3,8 +3,9 @@
  *
  * Extracted out of the Next route handler so the kill switch, audience, and scope
  * checks can be unit-tested without a live ThunderID tenant or the Next runtime.
- * The route supplies configuration (required scope + expected audience) read from
- * env; this module contains only decision logic over the introspection claim.
+ * The route supplies configuration (required scopes + expected audience) read from
+ * the per-agent scope policy / env; this module contains only decision logic over the
+ * introspection claim.
  */
 export type IntrospectionClaim = {
   active: boolean;
@@ -23,7 +24,7 @@ export type AccessDecision =
 
 export function evaluateAccess(
   claim: IntrospectionClaim,
-  config: { requiredScope?: string; resourceAud?: string },
+  config: { requiredScopes?: string[]; resourceAud?: string },
 ): AccessDecision {
   // The kill switch: a suspended or revoked agent is reported inactive by RFC 7662.
   if (!claim.active) {
@@ -41,11 +42,14 @@ export function evaluateAccess(
     }
   }
 
-  if (config.requiredScope) {
+  // M7: the agent must present EVERY required scope on its token. Empty list = no
+  // per-agent scope requirement (global env default, if any, is applied by the route).
+  if (config.requiredScopes && config.requiredScopes.length > 0) {
     const scopes = String(claim.scope ?? "")
       .split(/\s+/)
       .filter(Boolean);
-    if (!scopes.includes(config.requiredScope)) {
+    const missing = config.requiredScopes.filter((s) => !scopes.includes(s));
+    if (missing.length > 0) {
       return { ok: false, reason: "missing_scope", status: 403 };
     }
   }

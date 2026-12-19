@@ -13,6 +13,7 @@ import {
   fireAgent,
 } from "@/lib/agency";
 import { runAgentWorker, type WorkerResult } from "@/lib/agent-token";
+import { setRequiredScopes } from "@/lib/agent-scopes";
 
 function ids(formData: FormData) {
   const agentId = String(formData.get("agentId") ?? "").trim();
@@ -50,7 +51,6 @@ export async function removeGroupAction(formData: FormData) {
 }
 
 export type SecretState = { clientSecret?: string; clientId?: string; error?: string };
-
 export async function regenerateSecretAction(
   _prev: SecretState | null,
   formData: FormData,
@@ -110,4 +110,18 @@ export async function fireAgentAction(formData: FormData) {
   if (!agentId) return;
   await fireAgent(agentId);
   redirect("/agency");
+}
+
+/**
+ * M7: persist the per-agent required-scopes policy (the scopes this agent's token must
+ * present). Keyed by the agent's OAuth client_id so the resource server can look it up
+ * from the introspection result. Pass no scopes to clear back to the global default.
+ */
+export async function setAgentScopesAction(formData: FormData) {
+  const agentId = String(formData.get("agentId") ?? "").trim();
+  const clientId = String(formData.get("clientId") ?? "").trim();
+  if (!agentId || !clientId) return;
+  const scopes = formData.getAll("scopes").map(String).filter(Boolean);
+  await setRequiredScopes(clientId, scopes);
+  revalidatePath(`/agency/${agentId}`);
 }

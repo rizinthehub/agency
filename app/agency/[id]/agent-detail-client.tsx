@@ -14,6 +14,7 @@ import {
   suspendAgentAction,
   unsuspendAgentAction,
   fireAgentAction,
+  setAgentScopesAction,
 } from "./actions";
 import type { WorkerResult } from "@/lib/agent-token";
 import type { AuditEntry } from "@/lib/audit";
@@ -40,6 +41,9 @@ export function AgentAuthorityClient({
   allRoles,
   allGroups,
   audit,
+  agentClientId,
+  availableScopes,
+  requiredScopes,
 }: {
   agentId: string;
   name: string;
@@ -50,6 +54,9 @@ export function AgentAuthorityClient({
   allRoles: RoleLite[];
   allGroups: GroupLite[];
   audit: AuditEntry[];
+  agentClientId: string;
+  availableScopes: string[];
+  requiredScopes: string[];
 }) {
   const active = status === "ACTIVE";
   const roleByName = new Map(allRoles.map((r) => [r.name, r.id]));
@@ -151,6 +158,13 @@ export function AgentAuthorityClient({
           )}
         </section>
 
+        <ScopeSection
+          agentId={agentId}
+          agentClientId={agentClientId}
+          availableScopes={availableScopes}
+          requiredScopes={requiredScopes}
+        />
+
         <WorkerSection status={status} />
 
         <AuditSection entries={audit} />
@@ -198,6 +212,63 @@ function LifecycleSection({ agentId, status }: { agentId: string; status: string
           <button className="btn btn-danger btn-sm" type="submit">Fire agent</button>
         </form>
       </div>
+    </section>
+  );
+}
+
+/**
+ * M7: per-agent scope policy. The agency picks which OAuth scopes this agent's token
+ * must present to the protected resource server. The resource server reads this policy
+ * (keyed by the agent's client_id) on every request and denies anything missing a
+ * required scope with 403 — even for an otherwise-active agent.
+ */
+function ScopeSection({
+  agentId,
+  agentClientId,
+  availableScopes,
+  requiredScopes,
+}: {
+  agentId: string;
+  agentClientId: string;
+  availableScopes: string[];
+  requiredScopes: string[];
+}) {
+  const hasClient = Boolean(agentClientId);
+
+  return (
+    <section className="auth-section">
+      <div className="section-head">
+        <h2>Required scopes</h2>
+        <p className="muted">
+          The OAuth scopes this agent&apos;s token must present to the protected resource
+          server. Enforced on every call — missing one returns 403. Leave all unchecked to
+          fall back to the global REQUIRED_SCOPE default.
+        </p>
+      </div>
+
+      {!hasClient ? (
+        <p className="muted">Regenerate this agent&apos;s secret to enable per-agent scope policy.</p>
+      ) : (
+        <form action={setAgentScopesAction}>
+          <input type="hidden" name="agentId" value={agentId} />
+          <input type="hidden" name="clientId" value={agentClientId} />
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem", margin: "0.5rem 0" }}>
+            {availableScopes.map((s) => (
+              <label key={s} style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.9rem" }}>
+                <input type="checkbox" name="scopes" value={s} defaultChecked={requiredScopes.includes(s)} />
+                <code>{s}</code>
+              </label>
+            ))}
+          </div>
+          <FormButton pendingLabel="Saving…">Save required scopes</FormButton>
+        </form>
+      )}
+
+      {hasClient && requiredScopes.length > 0 && (
+        <p className="muted" style={{ marginTop: "0.5rem" }}>
+          Currently required: {requiredScopes.join(", ")}
+        </p>
+      )}
     </section>
   );
 }
