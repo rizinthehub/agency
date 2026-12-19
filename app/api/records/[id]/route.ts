@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { introspectAgentToken, type IntrospectionResult } from "@/lib/resource-server";
 import { getRecord, putRecord } from "@/lib/records";
 import { recordAudit } from "@/lib/audit";
+import { evaluateAccess } from "@/lib/access-policy";
 
 export const dynamic = "force-dynamic";
 
@@ -11,30 +12,14 @@ function bearerToken(req: NextRequest): string | null {
   return m ? m[1] : null;
 }
 
-function audienceMatches(intro: IntrospectionResult): boolean {
-  const expected = process.env.RESOURCE_SERVER_AUD;
-  if (!expected) return true; // no audience policy configured
-  const aud = intro.aud;
-  const auds = Array.isArray(aud) ? aud : aud ? [aud] : [];
-  return auds.includes(expected);
-}
-
-/**
- * M5: optional OAuth scope enforcement derived from the introspection `scope` claim.
- * Off unless REQUIRED_SCOPE is set, so it never breaks the M4 (active-only) demo.
- */
-function scopeOk(intro: IntrospectionResult): boolean {
-  const required = process.env.REQUIRED_SCOPE;
-  if (!required) return true;
-  const scopes = String(intro.scope ?? "").split(/\s+/).filter(Boolean);
-  return scopes.includes(required);
-}
-
 type AuthResult = { denied: NextResponse | null; intro: IntrospectionResult | null };
 
 /**
  * Enforce agent authentication via live token introspection. Records every decision in
  * the audit log. Returns a response when access is denied, or `intro` when authorized.
+ *
+ * The purity of the allow/deny decision lives in `evaluateAccess` (lib/access-policy)
+ * so it is unit-testable without a tenant.
  */
 async function authorize(req: NextRequest, id: string): Promise<AuthResult> {
   const token = bearerToken(req);
@@ -57,29 +42,36 @@ async function authorize(req: NextRequest, id: string): Promise<AuthResult> {
     };
   }
 
-  // The kill switch: a suspended or revoked agent is reported inactive in real time.
-  if (!intro.active) {
-    await recordAudit({ agent: String(intro.client_id ?? ""), method: req.method, recordId: id, decision: "deny", reason: "agent_inactive", status: 401 });
+  const decision = evaluateAccess(intro, {
+    requiredScope: process.env.REQUIRED_SCOPE,
+    resourceAud: process.env.RESOURCE_SERVER_AUD,
+  });
+
+  if (!decision.ok) {
+    await recordAudit({
+      agent: String(intro.client_id ?? ""),
+      method: req.method,
+      recordId: id,
+      decision: "deny",
+      reason: decision.reason,
+      status: decision.status,
+    });
+    const isInactive = decision.reason === "agent_inactive";
     return {
-      denied: NextResponse.json({
-        error: "agent_inactive",
-        active: false,
-        reason:
-          "RFC 7662 introspection reports this agent token is not active " +
-          "(the agent was suspended or revoked).",
-      }, { status: 401 }),
+      denied: NextResponse.json(
+        {
+          error: decision.reason,
+          active: !isInactive,
+          reason: isInactive
+            ? "RFC 7662 introspection reports this agent token is not active (the agent was suspended or revoked)."
+            : decision.reason === "wrong_audience"
+              ? "Token audience does not match this resource server (RESOURCE_SERVER_AUD)."
+              : "Token is missing the required OAuth scope (REQUIRED_SCOPE).",
+        },
+        { status: decision.status },
+      ),
       intro: null,
     };
-  }
-
-  if (!audienceMatches(intro)) {
-    await recordAudit({ agent: String(intro.client_id ?? ""), method: req.method, recordId: id, decision: "deny", reason: "wrong_audience", status: 403 });
-    return { denied: NextResponse.json({ error: "wrong_audience", active: true }, { status: 403 }), intro: null };
-  }
-
-  if (!scopeOk(intro)) {
-    await recordAudit({ agent: String(intro.client_id ?? ""), method: req.method, recordId: id, decision: "deny", reason: "missing_scope", status: 403 });
-    return { denied: NextResponse.json({ error: "missing_scope", active: true }, { status: 403 }), intro: null };
   }
 
   return { denied: null, intro };

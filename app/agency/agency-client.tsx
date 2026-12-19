@@ -47,6 +47,7 @@ export function AgencyClient({ agents }: { agents: BasicAgent[] }) {
           <span className="agent-count">
             {agents.length} {agents.length === 1 ? "agent" : "agents"}
           </span>
+          <Link href="/agency/audit" className="audit-link">Access log →</Link>
         </header>
 
         <form className="hire-form" action={hireAction}>
@@ -98,7 +99,7 @@ export function AgencyClient({ agents }: { agents: BasicAgent[] }) {
                     )}
                     <form action={fireAction}>
                       <input type="hidden" name="id" value={a.id} />
-                      <FormButton pendingLabel="Firing…" variant="danger">Fire</FormButton>
+                      <FormButton pendingLabel="Firing…">Fire</FormButton>
                     </form>
                   </div>
                 </li>

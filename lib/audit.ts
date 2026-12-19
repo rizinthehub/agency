@@ -4,7 +4,8 @@
  * Every decision the protected resource server makes (allow / deny, with the reason)
  * is appended here so the kill switch and grants are observable — not just a 200/401
  * the agent sees, but a record the human owner can inspect. Server-only; lives in
- * `.data/audit.json` alongside the record store.
+ * `.data/audit.json` alongside the record store. Set AUDIT_FILE to point it elsewhere
+ * (also used by the test suite to avoid touching the real log).
  */
 import { promises as fs } from "fs";
 import path from "path";
@@ -19,7 +20,9 @@ export type AuditEntry = {
   status: number; // HTTP status returned
 };
 
-const AUDIT_FILE = path.join(process.cwd(), ".data", "audit.json");
+const AUDIT_FILE = process.env.AUDIT_FILE
+  ? path.resolve(process.env.AUDIT_FILE)
+  : path.join(process.cwd(), ".data", "audit.json");
 const MAX_ENTRIES = 200;
 
 async function readAll(): Promise<AuditEntry[]> {

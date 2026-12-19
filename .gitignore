@@ -17,6 +17,7 @@ build/
 dist/
 resource-server/dist/
 agent-worker/dist/
+.test-build/
 
 # Logs
 npm-debug.log*
@@ -30,3 +31,4 @@ Thumbs.db
 
 # Local ThunderID runtime data (keys, certs, databases)
 thunderid-data/
+.data/

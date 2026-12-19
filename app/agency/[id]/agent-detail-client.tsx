@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { useFormStatus } from "react-dom";
 import {
@@ -265,9 +265,30 @@ function WorkerSection({ status }: { status: string }) {
 
 /**
  * M5: every protected-resource decision (allow / deny + reason) is logged. This makes
- * the kill switch and the scope checks observable rather than a bare 200/401.
+ * the kill switch and the scope checks observable rather than a bare 200/401. M6 adds
+ * filtering and CSV export so the log is actually useful during a kill-switch drill.
  */
+function downloadCsv(entries: AuditEntry[], filename: string) {
+  const header = "ts,agent,method,recordId,decision,reason,status";
+  const rows = entries.map((e) =>
+    [e.ts, e.agent ?? "", e.method, e.recordId, e.decision, e.reason, e.status]
+      .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+      .join(","),
+  );
+  const csv = [header, ...rows].join("\n");
+  const blob = new Blob([csv], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 function AuditSection({ entries }: { entries: AuditEntry[] }) {
+  const [filter, setFilter] = useState<"all" | "allow" | "deny">("all");
+  const shown = entries.filter((e) => filter === "all" || e.decision === filter);
+
   return (
     <section className="auth-section">
       <div className="section-head">
@@ -278,11 +299,35 @@ function AuditSection({ entries }: { entries: AuditEntry[] }) {
         </p>
       </div>
 
-      {entries.length === 0 ? (
-        <p className="muted">No access attempts yet — run the agent worker above.</p>
+      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "0.7rem" }}>
+        {(["all", "allow", "deny"] as const).map((f) => (
+          <button
+            key={f}
+            type="button"
+            className={`btn btn-sm ${filter === f ? "btn-accent" : "btn-ghost"}`}
+            onClick={() => setFilter(f)}
+          >
+            {f === "all" ? "All" : f === "allow" ? "Granted" : "Denied"}
+          </button>
+        ))}
+        <button
+          type="button"
+          className="btn btn-sm btn-ghost"
+          onClick={() => downloadCsv(entries, "agent-access-log.csv")}
+          disabled={entries.length === 0}
+        >
+          Download CSV
+        </button>
+      </div>
+
+      {shown.length === 0 ? (
+        <p className="muted">
+          No {filter === "all" ? "" : filter === "allow" ? "granted " : "denied "}
+          access attempts yet{filter === "all" ? " — run the agent worker above." : "."}
+        </p>
       ) : (
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: "0.4rem" }}>
-          {entries.map((e, i) => (
+          {shown.map((e, i) => (
             <li
               key={i}
               style={{
