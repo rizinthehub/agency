@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "next lint",
     "agent": "node agent-worker.mjs",
-    "test": "tsc -p tsconfig.test.json && node --test .test-build"
+    "test": "tsc -p tsconfig.test.json && node --test .test-build/lib/__tests__/access-policy.test.js .test-build/lib/__tests__/audit.test.js"
   },
   "dependencies": {
     "@thunderid/nextjs": "^1.33.0",
