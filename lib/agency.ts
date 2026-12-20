@@ -42,7 +42,7 @@ export async function listAgents(): Promise<BasicAgent[]> {
   const headers = await authHeaders();
   const res = await getAgents({
     baseUrl: BASE_URL,
-    projectId: PROJECT_ID,
+    ...(PROJECT_ID ? { projectId: PROJECT_ID } : { ouId: OU_ID }),
     limit: 100,
     headers,
   });
